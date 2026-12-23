@@ -1,66 +1,67 @@
-# Tivrin Saved, Skipped & Undo Lifecycle (/app/saved & /app/hidden) — Product & UX Audit
+# Tivrin Saved, Skipped & Applications Lifecycle — Product & UX Audit
 
 **Prepared by:** Devansh Pandey | **Date:** 23 December 2026 | **Track:** Product, UX & AI Redesign (Day 2 Submission)
 
 ## Top 3 Issues Ranked by Severity (Fix First)
 
-| Rank | Severity | Issue | Recommended Fix |
+| Rank | Severity | Issue (Verified on Mobile + Desktop) | Recommended Fix |
 | --- | --- | --- | --- |
-| **1** | **P0 · State Model** | **Missing unified `from -> to` state transitions across Save, Skip, Hide, and Undo** — users need deterministic undo that always returns a job to its exact prior list (`Saved` vs `Feed` vs `Skipped`), synced across mobile and desktop without silent vanishing. | Store every job under a single enum status (`feed`, `saved`, `skipped`, `hidden`) with an immutable `prevStatus` + server `updatedAt` timestamp and an atomic undo endpoint (`POST /api/jobs/:id/undo`). |
-| **2** | **P1 · Discoverability & Routing** | **Short routes `/saved` and `/hidden` return HTTP 404** (only `/app/saved` and `/app/hidden` exist), while public `/jobs` exposes `← Skip · → Apply · Z Undo` without clearly linking where skipped or hidden roles can be recovered. | Add `302` redirects from `/saved -> /app/saved` and `/hidden -> /app/hidden`, and link directly to `Skipped (30 days)` and `Hidden` from the swipe toolbar and undo toast. |
-| **3** | **P1 · Naming & Copy Clarity** | **Label collision between `"Saved"` (bookmarked roles) and `"Saved Answers"` (autofill responses)** in public `/jobs` copy, plus no clear distinction between temporary **Skip** and permanent **Hide**. | Separate labels cleanly (`Saved Jobs` vs `Autofill Answers`) and show concise recovery hints on each tab (`Skipped — kept 30 days` vs `Hidden — muted roles`). |
+| **1** | **P0 · Hidden Actionable Card / Count Mismatch** | The banner reads **`We need your answer to continue (1)`** on **both** mobile and desktop (`tivrin.com/app/applications`), yet **only the AccuKnox (`Queued`) card renders** — the `HCLTech (Needs your review)` card is missing from the default view on desktop and hidden behind a separate `1 needs your answer` pill on mobile (which is not visible on desktop). Header counts also show `0 Saved / 1 Queued / 0 Applied / 0 Interviewing`. | Render `Needs your review` cards inline inside the queue (or make the banner directly clickable to scroll/expand them), keep the `1 needs your answer` pill visible on **both** mobile and desktop, and reconcile counts so pending review items are never invisible. |
+| **2** | **P0 · False Trust Warning & Ambiguous Actions** | `Campus-Trainee` at **`HCLTech` (Lucknow)** via `SuccessFactors` is flagged **`⚠ Staffing agency`** with alarming copy: *"The application moved to another website: finish it yourself if you trust it."* On the same card, secondary actions are labeled **`Later`** and **`Remove`** with no clear distinction between Save, Skip, Hide, or Undo — and no visible **`Hidden`** tab next to `Deadlines` and `Skipped`. | Whitelist verified enterprise employers (`HCLTech` / `SuccessFactors`) so real brand postings do not trigger staffing-agency warnings; soften copy to neutral redirect notice; rename `Later` / `Remove` clearly (`Save for later`, `Skip`, `Hide`) with explicit Undo and a visible `Hidden` tab. |
+| **3** | **P1 · Mobile vs Desktop Parity & Routing** | Same job (`AccuKnox — AI/ML Trainee`) shows a **Yellow `⚡ Copy & open Employer site`** CTA on mobile but a **Blue `Open site ↗`** CTA on desktop. Desktop also clips the `My applications` heading slightly under the sticky header while scrolled, and `/saved` + `/hidden` return **HTTP 404** instead of redirecting into `/app/applications`. | Unify CTA label, color, and icon across breakpoints; add `scroll-margin-top` / sticky header padding so `My applications` never clips; add `302` redirects for `/saved` and `/hidden`; fix `"Saved"` vs `"Saved Answers"` terminology collision. |
 
 | Deliverable | Link |
 | --- | --- |
 | Live Redesign Preview | [devanshpandeyofficial6-bit.github.io/tivrin-saved-redesign](https://devanshpandeyofficial6-bit.github.io/tivrin-saved-redesign/) |
+| Web Audit Mirror | [devanshpandeyofficial6-bit.github.io/tivrin-saved-redesign/audit.html](https://devanshpandeyofficial6-bit.github.io/tivrin-saved-redesign/audit.html) |
 | Source Repository | [github.com/devanshpandeyofficial6-bit/tivrin-saved-redesign](https://github.com/devanshpandeyofficial6-bit/tivrin-saved-redesign) |
 | Day 1 Redesign (`/world`) | [devanshpandeyofficial6-bit.github.io/tivrin-world-redesign](https://devanshpandeyofficial6-bit.github.io/tivrin-world-redesign/) |
-| Portfolio | [devanshpandeyofficial6-bit.github.io](https://devanshpandeyofficial6-bit.github.io/) |
-| Audited Routes | `tivrin.com/app/saved` & `tivrin.com/app/hidden` |
+| Live Pages Audited | `tivrin.com/app/applications` (mobile & desktop), `tivrin.com/jobs`, `/saved`, `/hidden` |
 
 ## Executive Summary
 
-When managing dozens of applications across phone and laptop, **trust in Save, Skip, Hide, and Undo** matters more than raw swipe speed. If a user skips a role accidentally on desktop after saving it on mobile and hits **Undo**, they expect the job to return to **Saved** on both devices immediately—not vanish or snap back on refresh.
+Testing the live **signed-in** flow on **both phone and laptop** revealed that Tivrin consolidates `Saved`, `Queued`, `Applied`, `Interviewing`, `Deadlines`, and `Skipped` inside **`tivrin.com/app/applications`**. While the overall dark aesthetic and card structure look strong, the **biggest real-world bugs** are visibility and parity issues: an actionable **`Needs your review`** card (`HCLTech`) is announced in the queue banner on both devices yet vanishes from the desktop view, **`HCLTech` is falsely flagged as a staffing agency**, and **`Later` / `Remove`** give no hint whether a role goes to `Saved`, `Skipped`, `Hidden`, or permanent deletion.
 
-*Honest testing scope: Public route checks and `/jobs` copy observations below were verified directly on 23 Dec 2026. Because `/app/saved` and `/app/hidden` require a signed-in browser session behind Cloudflare bot protection (HTTP 403 to non-browser clients), Section 2 includes a structured table to paste your exact mobile + desktop screenshots and timings before sending to the team. The redesign uses illustrative sample job cards with real client-side state, `localStorage` persistence, and `BroadcastChannel` cross-tab sync.*
+## 1. Real Findings From Signed-In Mobile & Desktop Testing
 
-## 1. Directly Verified Findings (Public Routes & Copy)
+| Area | Mobile Observed | Desktop Observed | Impact |
+| --- | --- | --- | --- |
+| **Banner vs Visible Cards** | Banner shows `We need your answer to continue (1)`, yet only `AccuKnox (Queued)` shows under `Queued`. Tapping the separate `1 needs your answer` pill reveals **`HCLTech (Campus-Trainee)`**. | Same banner (`We need your answer to continue (1)`), **only `AccuKnox` renders**, and the `1 needs your answer` pill is **not visible** next to `Deadlines | Skipped`. | Users see `(1)` action needed with nowhere obvious to click on desktop. |
+| **Primary CTA Parity** | **Yellow** button: `⚡ Copy & open Employer site` | **Blue** button: `Open site ↗` | Inconsistent muscle memory and copy between phone and laptop for the exact same `AccuKnox` role. |
+| **Employer Trust Warning** | `HCLTech · Lucknow` (`SuccessFactors`) shows **`⚠ Staffing agency`** + *"The application moved to another website: finish it yourself if you trust it."* | Card hidden behind missing pill (see row 1). | Scares freshers away from legitimate enterprise roles (`HCLTech` is not a staffing agency). |
+| **Save / Skip / Hide Clarity** | Expanded card offers **`Later`** and **`Remove`** (ambiguous). No **`Hidden`** tab next to `Deadlines | Skipped`. | No **`Hidden`** tab visible. | Unclear where removed jobs go or how to undo safely. |
+| **Header & Floating Widget** | `CSE Fresh...` truncates in top pill; yellow `Guide 3` button crowds the bottom-right corner above nav. | Sticky navbar partially clips the top of `My applications` when scrolled (`0 Saved`, `1 • Queued`). | Minor polish defects hurting first impression. |
 
-- **Short URLs return 404 instead of redirecting:** `/saved` -> `HTTP 404`, `/hidden` -> `HTTP 404`. Users typing or bookmarking clean URLs hit a dead end instead of being sent to login -> `/app/saved` or `/app/hidden`.
-- **Auth-gated routes confirmed in `robots.txt`:** `/app/` is properly disallowed from crawling, and `/app/saved`, `/app/hidden`, and `/app/applications` are protected behind login + Cloudflare challenge (HTTP 403 for automated requests).
-- **Keyboard & swipe affordances on `/jobs`:** Live public `/jobs` page displays `Swipe right to apply. Swipe left to skip.` and `← Skip · → Apply · Z Undo`, with `Save` on individual job cards—good foundation, but no visible shortcut or count showing where skipped/hidden items live once dismissed.
-- **Terminology overlap:** Public `/jobs` uses `"Saved"` for bookmarked jobs and `"Saved Answers"` for autofill responses inside the same viewport, which risks confusion for first-time users looking for their shortlist.
-- **Cross-channel mention:** Public `/llms.txt` describes mobile swiping and saving openings, reinforcing why cross-device sync between iOS/mobile web and desktop web is critical.
+## 2. Real Screenshots Captured (23 Dec 2026)
 
-## 2. Signed-In Cross-Device Sync Test Matrix *(Fill in from Phone + Laptop)*
+1. **Mobile — Default `Queued` view:** Banner reports `(1)` answer needed, yet only `AccuKnox` renders (`0 Saved`, `1 • Queued`).
+2. **Mobile — After tapping `1 needs your answer`:** Reveals `HCLTech · Campus-Trainee` falsely tagged `⚠ Staffing agency` with scary redirect copy plus ambiguous `Later` and `Remove` actions.
+3. **Desktop (`tivrin.com/app/applications`):** Shows **Blue `Open site ↗`** CTA (vs Yellow on mobile), clipped `My applications` header, missing `1 needs your answer` pill, and missing `HCLTech` card.
 
-| Test Case | Exact Steps | Expected | Observed (Fill In) | Timing / Screenshot |
-| --- | --- | --- | --- | --- |
-| **Save -> Skip -> Undo (cross-device)** | Save a job on mobile -> open `/app/saved` on desktop -> Skip it -> press Undo (`Z`) -> refresh mobile | Reappears in **Saved** on both mobile and desktop | `[Add exact behavior]` | `[__ ms / screenshot]` |
-| **Undo a Skip -> Refresh other device** | Skip a job on desktop -> click Undo -> hard-refresh mobile `/app/hidden` & `/app/saved` | Stays restored; never snaps back to Skipped/Hidden | `[Add exact behavior]` | `[__ ms / screenshot]` |
-| **Skip vs Hide distinction** | Skip one job and Hide another -> navigate to `/app/hidden` | Clear difference between temporary skip and muted/hidden job | `[Add exact behavior]` | `[__ ms / screenshot]` |
-| **Rapid multi-undo** | Skip 3 jobs in a row -> press `Z` three times | Restores all 3 in reverse LIFO order | `[Add exact behavior]` | `[__ ms / screenshot]` |
-| **Search + Tab switch persistence** | Type a company name -> switch `/app/saved` <-> `/app/hidden` | Filter stays predictable or resets with clear visual feedback | `[Add exact behavior]` | `[__ ms / screenshot]` |
-| **Empty state recovery** | Empty Saved list or search with 0 matches | Friendly CTA to restore from Skipped or clear search | `[Add exact behavior]` | `[__ ms / screenshot]` |
+## 3. Public Route & Copy Observations
 
-## 3. What the Redesign Fixes
+- **Short URLs return HTTP 404:** `/saved` -> `404` and `/hidden` -> `404` instead of redirecting users into `/app/applications`.
+- **Auth protection verified:** `robots.txt` disallows `/app/`, and non-browser checks to `/app/saved`, `/app/hidden`, and `/app/applications` return Cloudflare challenge (`HTTP 403`).
+- **Terminology overlap on `/jobs`:** Live public copy uses **`"Saved"`** for bookmarked jobs and **`"Saved Answers"`** for autofill responses inside the same flow.
+- **Swipe affordances lack destination link:** `/jobs` shows `← Skip · → Apply · Z Undo`, without linking where skipped or hidden roles can be reviewed later.
+
+## 4. What the Redesign Solves
 
 **Live preview:** [https://devanshpandeyofficial6-bit.github.io/tivrin-saved-redesign/](https://devanshpandeyofficial6-bit.github.io/tivrin-saved-redesign/)
 
-- **Exact `from -> to` Undo Stack (LIFO, 25 steps):** Every Save, Skip, Hide, and Bulk action records `{ jobId, from, to, prevOrigin }`. Pressing **Undo** (top-right button, toast button, or `Z` hotkey) returns the job to its *exact* prior list—never losing it between `Saved`, `Skipped`, and `Hidden`.
-- **Live Cross-Tab Sync (`localStorage` + `BroadcastChannel`):** Open the preview in two browser tabs side by side, skip a job in Tab 1, and undo it in Tab 2—both tabs and header counts update immediately with a subtle `Syncing… -> Synced · live` indicator.
-- **Separate `Saved`, `Skipped`, `Hidden`, and `History` views:** Animated sliding tab pill and clickable top pipeline cards keep counts visible at all times. `History` logs every transition (`Saved -> Skipped · Desktop · just now`) with a one-click jump to where that role currently sits.
-- **Keyboard-first triage + Bulk actions:** Supports `J`/`K` (or arrow keys) to move, `S` Save, `X` Skip, `H` Hide, `Z` Undo, plus multi-select checkboxes with one-click Bulk Move and Bulk Undo.
-- **6-second Undo toast with animated progress bar:** Stays docked at bottom-center with clear origin context (`Previously in Saved · press Z to undo`).
-- **Official Tivrin branding & responsive dark UI:** Uses the authentic Tivrin mark, wordmark, and favicon (`#FFD633` accents), `Bricolage Grotesque` + `Inter` + `JetBrains Mono` typography, and zero clutter or debug banners inside the product interface.
+- **Zero hidden / disappearing cards:** Explicit top pipeline counters (`Saved`, `Skipped`, `Hidden`) and a sliding tab rail (`Saved | Skipped | Hidden | History`) keep every status visible and countable on **both** mobile and desktop.
+- **Exact `from -> to` 25-step Undo Stack:** Every Save, Skip, Hide, and Bulk move records `{ jobId, from, to, prevOrigin }`. Clicking **Undo** (top button, 6-second bottom toast, or `Z`) always restores the job to its *exact* prior list — never losing it across tabs.
+- **Live Cross-Tab Sync (`localStorage` + `BroadcastChannel`):** Opening two tabs side by side syncs counts, skips, hides, and undos instantly with a subtle `Syncing… -> Synced · live` indicator.
+- **Unambiguous actions:** Replaces vague `Later` / `Remove` with clear verbs (`Apply`, `Skip`, `Hide`, `Restore to Saved`, `Unhide to Saved`), plus `J/K/S/X/H/Z` keyboard triage and multi-select bulk actions.
+- **Official Tivrin dark UI:** Authentic Tivrin `T` mark, wordmark, and favicon (`#FFD633` accents), crisp `Bricolage Grotesque` + `Inter` + `JetBrains Mono` typography, and zero clutter or debug banners inside the app.
 
-## 4. Recommended Backend Architecture & QA Checks
+## 5. Recommended Engineering Fixes (Checklist)
 
-1. **Single status enum + optimistic concurrency:** Model each `(userId, jobId)` pair with `status ∈ {saved, skipped, hidden, applied}`, `prevStatus`, and server `version` / `updatedAt` so a stale mobile refresh never overwrites a newer desktop Undo.
-2. **Idempotent undo endpoint:** Make `POST /api/jobs/:id/undo` accept the expected `eventId` / `version` so double-clicks or offline retries never toggle a job twice.
-3. **Real-time sync signal:** Push lightweight WebSocket / Server-Sent Events (or BroadcastChannel across desktop tabs + visibility-change refetch on mobile) whenever a status changes.
-4. **Redirect clean URLs:** Route `/saved -> /app/saved` and `/hidden -> /app/hidden` cleanly (preserving `?redirect=` through `/login`).
-5. **Playwright E2E tests:** Automate two-context sync (`contextA = mobile`, `contextB = desktop`) testing `Save on A -> Skip on B -> Undo on B -> Reload A` and verifying counts match across both contexts.
+1. **Unify `Needs your review` visibility:** Display pending review cards inside the queue/default list on both desktop and mobile and make the yellow banner clickable.
+2. **Fix employer trust classifier:** Exclude known direct enterprises (`HCLTech`, etc.) and official ATS domains (`SuccessFactors`, `Workday`, `Zoho Recruit`) from the `Staffing agency` warning.
+3. **Standardize actions & labels:** Replace `Later` / `Remove` with explicit `Save` / `Skip` / `Hide` backed by a single status enum (`saved | skipped | hidden | queued | applied`), `prevStatus`, and server `version` timestamp.
+4. **Match mobile & desktop CTAs:** Pick one clear label and color (`Copy & open` or `Open site`) across both breakpoints.
+5. **Fix header overlap & redirects:** Add top scroll margin so `My applications` never clips under the sticky navbar, and redirect `/saved` & `/hidden` into `/app/applications`.
 
 ---
 

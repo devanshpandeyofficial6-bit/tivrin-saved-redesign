@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tivrin Saved &amp; Skipped Jobs — UX Audit</title>
+  <title>Tivrin Saved, Skipped &amp; Applications Lifecycle — UX Audit</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,9 +21,10 @@
       background: #ffffff;
       position: sticky;
       top: 0;
+      z-index: 10;
     }
     .nav {
-      max-width: 840px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 12px 20px;
       display: flex;
@@ -33,24 +34,30 @@
     }
     .nav a { color: #14171f; text-decoration: none; font-weight: 600; }
     .btn { background: #1d4ed8; color: #fff !important; padding: 7px 14px; border-radius: 8px; }
-    main { max-width: 840px; margin: 0 auto; padding: 40px 20px 72px; }
+    main { max-width: 900px; margin: 0 auto; padding: 40px 20px 72px; }
     .kicker { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #1d4ed8; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; }
     h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(30px, 4vw, 42px); line-height: 1.1; margin-bottom: 8px; letter-spacing: -0.025em; }
     .meta { color: #64708a; font-size: 13.5px; padding-bottom: 22px; border-bottom: 1px solid #e4e2db; margin-bottom: 28px; }
-    h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 24px; margin: 32px 0 12px; letter-spacing: -0.015em; }
+    h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 24px; margin: 34px 0 12px; letter-spacing: -0.015em; }
     p, li { font-size: 14.5px; color: #374151; }
     ul, ol { padding-left: 20px; margin: 8px 0 14px; }
     li { margin-bottom: 6px; }
+    .table-scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; background: #fff; border: 1px solid #e4e2db; border-radius: 10px; overflow: hidden; font-size: 13.5px; }
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #eceae3; vertical-align: top; }
     th { background: #0f172a; color: #fff; font-size: 12px; font-weight: 600; }
     tr:last-child td { border-bottom: none; }
-    .sev-p0 { color: #b91c1c; font-weight: 700; font-family: "JetBrains Mono", monospace; font-size: 12px; }
-    .sev-p1 { color: #92400e; font-weight: 700; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+    .sev-p0 { color: #b91c1c; font-weight: 700; font-family: "JetBrains Mono", monospace; font-size: 11.5px; background: #fee2e2; padding: 2px 7px; border-radius: 6px; display: inline-block; }
+    .sev-p1 { color: #92400e; font-weight: 700; font-family: "JetBrains Mono", monospace; font-size: 11.5px; background: #fef3c7; padding: 2px 7px; border-radius: 6px; display: inline-block; }
     .callout { background: #eff6ff; border-left: 4px solid #1d4ed8; padding: 14px 16px; border-radius: 8px; margin: 18px 0; font-size: 14px; color: #1e3a5f; }
     code { font-family: "JetBrains Mono", monospace; font-size: 12px; background: #efeee9; padding: 1px 5px; border-radius: 4px; color: #111827; }
-    .table-scroll { overflow-x: auto; }
+    .shot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+    .shot-card { background: #fff; border: 1px solid #e4e2db; border-radius: 12px; padding: 12px; }
+    .shot-card.wide { grid-column: 1 / -1; }
+    .shot-card img { width: 100%; height: auto; border-radius: 8px; display: block; border: 1px solid #eceae3; }
+    .shot-card figcaption { margin-top: 8px; font-size: 12.5px; color: #475569; }
     footer { text-align: center; font-size: 12.5px; color: #6b7280; padding: 24px 20px 44px; border-top: 1px solid #e4e2db; margin-top: 40px; }
+    @media (max-width: 640px) { .shot-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -62,76 +69,84 @@
   </header>
   <main>
     <div class="kicker">Product, UX &amp; AI Redesign · Day 2 Audit</div>
-    <h1>Tivrin Saved, Skipped &amp; Undo Lifecycle</h1>
-    <div class="meta">Prepared by Devansh Pandey · 23 Dec 2026 · Routes: <code>/app/saved</code> &amp; <code>/app/hidden</code></div>
+    <h1>Tivrin Saved, Skipped &amp; Applications Lifecycle</h1>
+    <div class="meta">Prepared by Devansh Pandey · 23 Dec 2026 · Verified on mobile &amp; desktop at <code>tivrin.com/app/applications</code></div>
 
     <h2>Top 3 Issues Ranked by Severity (Fix First)</h2>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Rank</th><th>Severity</th><th>Issue</th><th>Recommended Fix</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Severity</th><th>Issue (Verified on Mobile + Desktop)</th><th>Recommended Fix</th></tr></thead>
         <tbody>
           <tr>
             <td><strong>1</strong></td>
-            <td><span class="sev-p0">P0 · State</span></td>
-            <td>No guaranteed single <code>from → to</code> transition model across Save, Skip, Hide, and Undo — skipping a role saved on another device risks silently losing its prior list on Undo.</td>
-            <td>Use one status enum (<code>feed | saved | skipped | hidden</code>) with immutable <code>prevStatus</code>, server version timestamp, and idempotent undo endpoint.</td>
+            <td><span class="sev-p0">P0 · Hidden Card</span></td>
+            <td>Banner reads <strong>"We need your answer to continue (1)"</strong> on both mobile and desktop, yet only <code>AccuKnox (Queued)</code> renders. The <code>HCLTech (Needs your review)</code> card is hidden behind a separate <code>1 needs your answer</code> pill on mobile — and that pill is <strong>not visible on desktop</strong>.</td>
+            <td>Render pending review cards inline inside the queue (or make the banner clickable), keep the pill visible across both breakpoints, and reconcile the <code>0 Saved / 1 Queued / 0 Applied / 0 Interviewing</code> counts.</td>
           </tr>
           <tr>
             <td><strong>2</strong></td>
-            <td><span class="sev-p1">P1 · Routing</span></td>
-            <td>Clean URLs <code>/saved</code> and <code>/hidden</code> return <strong>HTTP 404</strong> instead of redirecting to <code>/app/saved</code> and <code>/app/hidden</code>, and <code>/jobs</code> swipe hints omit where skipped jobs go.</td>
-            <td>Add redirects preserving login return path, and link directly to Skipped (30 days) and Hidden from the swipe toolbar and undo toast.</td>
+            <td><span class="sev-p0">P0 · Trust &amp; Actions</span></td>
+            <td><code>Campus-Trainee</code> at <strong>HCLTech (Lucknow)</strong> via <code>SuccessFactors</code> is falsely flagged <strong>⚠ Staffing agency</strong> with alarming copy (<em>"finish it yourself if you trust it"</em>). Expanded card shows ambiguous <code>Later</code> and <code>Remove</code> buttons with no visible <code>Hidden</code> tab.</td>
+            <td>Whitelist verified enterprises (<code>HCLTech</code>) and official ATS domains (<code>SuccessFactors</code>); soften redirect copy; use explicit verbs (<code>Save</code>, <code>Skip</code>, <code>Hide</code>, <code>Undo</code>) and expose a <code>Hidden</code> tab.</td>
           </tr>
           <tr>
             <td><strong>3</strong></td>
-            <td><span class="sev-p1">P1 · Copy</span></td>
-            <td>Public <code>/jobs</code> mixes <em>"Saved"</em> (bookmarked roles) with <em>"Saved Answers"</em> (autofill responses) and does not clarify temporary Skip vs permanent Hide.</td>
-            <td>Separate labels cleanly (<code>Saved Jobs</code> vs <code>Autofill Answers</code>) and add recovery hints (<code>Kept 30 days</code> vs <code>Muted roles</code>).</td>
+            <td><span class="sev-p1">P1 · Parity &amp; Routing</span></td>
+            <td>Same job (<code>AccuKnox</code>) shows a <strong>Yellow <code>⚡ Copy &amp; open Employer site</code></strong> button on mobile vs a <strong>Blue <code>Open site ↗</code></strong> button on desktop. Desktop sticky header clips <code>My applications</code> slightly, and <code>/saved</code> &amp; <code>/hidden</code> return <strong>HTTP 404</strong>.</td>
+            <td>Unify CTA label, color, and icon across devices; add top scroll margin so the heading never clips; add redirects for <code>/saved</code> &amp; <code>/hidden</code>; separate <code>"Saved Jobs"</code> from <code>"Saved Answers"</code>.</td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="callout">
-      <strong>Testing scope:</strong> Public route checks and <code>/jobs</code> copy findings were verified directly on 23 Dec 2026. Because <code>/app/saved</code> and <code>/app/hidden</code> sit behind login and Cloudflare challenge protection (HTTP 403 for non-browser clients), the signed-in cross-device matrix below is left ready for your own phone + laptop observations and screenshots.
+      <strong>Executive Summary:</strong> Testing signed-in mobile and desktop views shows Tivrin groups <code>Saved</code>, <code>Queued</code>, <code>Applied</code>, <code>Interviewing</code>, <code>Deadlines</code>, and <code>Skipped</code> inside <code>tivrin.com/app/applications</code>. Fixing the hidden <code>HCLTech</code> card, the false staffing-agency warning, and ambiguous <code>Later / Remove</code> controls will immediately boost user trust.
     </div>
 
-    <h2>1. Directly Verified Findings</h2>
-    <ul>
-      <li><strong>Short URLs 404:</strong> <code>/saved</code> and <code>/hidden</code> both returned <code>HTTP 404</code> rather than redirecting to <code>/app/saved</code> and <code>/app/hidden</code>.</li>
-      <li><strong>Auth protection confirmed:</strong> <code>robots.txt</code> disallows <code>/app/</code> cleanly, and automated requests to <code>/app/saved</code>, <code>/app/hidden</code>, and <code>/app/applications</code> hit Cloudflare challenge (<code>HTTP 403</code>).</li>
-      <li><strong>Swipe hints on <code>/jobs</code>:</strong> Live copy reads <code>Swipe right to apply. Swipe left to skip.</code> and <code>← Skip · → Apply · Z Undo</code>, with <code>Save</code> on job cards, but no visible path to review skipped or hidden roles.</li>
-      <li><strong>Naming overlap:</strong> <code>"Saved"</code> (bookmarked job) and <code>"Saved Answers"</code> (autofill profile responses) appear inside the same flow.</li>
-    </ul>
-
-    <h2>2. Cross-Device Sync Test Matrix (Phone + Laptop)</h2>
+    <h2>1. Mobile vs Desktop Side-by-Side Findings</h2>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Test Case</th><th>Steps</th><th>Expected</th><th>Observed / Timing</th></tr></thead>
+        <thead><tr><th>Area</th><th>Mobile Observed</th><th>Desktop Observed</th><th>Impact</th></tr></thead>
         <tbody>
-          <tr><td>Save → Skip → Undo</td><td>Save on phone → Skip on laptop → press Undo (<code>Z</code>) → refresh phone</td><td>Returns to Saved on both devices</td><td>Add note + screenshot</td></tr>
-          <tr><td>Undo Skip + Refresh</td><td>Skip on desktop → Undo → hard-refresh mobile</td><td>Stays restored; never snaps back</td><td>Add note + screenshot</td></tr>
-          <tr><td>Skip vs Hide</td><td>Skip one job and Hide another → check <code>/app/hidden</code></td><td>Clear separation + recovery CTA</td><td>Add note + screenshot</td></tr>
-          <tr><td>Multi-step Undo</td><td>Skip 3 jobs quickly → press <code>Z</code> three times</td><td>Restores all 3 in LIFO order</td><td>Add note + screenshot</td></tr>
+          <tr><td><strong>Banner vs Cards</strong></td><td>Banner shows <code>(1)</code> needed; only <code>AccuKnox</code> renders until tapping separate <code>1 needs your answer</code> pill (reveals <code>HCLTech</code>).</td><td>Same <code>(1)</code> banner; only <code>AccuKnox</code> renders; <code>1 needs your answer</code> pill is missing from the tab row.</td><td>Actionable card is invisible on desktop default view.</td></tr>
+          <tr><td><strong>Primary CTA</strong></td><td>Yellow <code>⚡ Copy &amp; open Employer site</code></td><td>Blue <code>Open site ↗</code></td><td>Inconsistent copy and color for the same role.</td></tr>
+          <tr><td><strong>Trust Warning</strong></td><td><code>HCLTech</code> flagged <code>⚠ Staffing agency</code> + <em>"finish it yourself if you trust it"</em>.</td><td>Card hidden behind missing pill.</td><td>Deters freshers from applying to legitimate brands.</td></tr>
+          <tr><td><strong>Lifecycle Actions</strong></td><td><code>Later</code> / <code>Remove</code> (unclear destination); no <code>Hidden</code> tab.</td><td>No <code>Hidden</code> tab visible.</td><td>Risk of users losing track of skipped/hidden roles.</td></tr>
+          <tr><td><strong>Layout Polish</strong></td><td><code>CSE Fresh...</code> truncates; <code>Guide 3</code> crowds bottom right.</td><td>Sticky navbar clips top of <code>My applications</code> heading.</td><td>Minor polish friction on both viewports.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h2>3. What the Redesign Fixes</h2>
+    <h2>2. Captured Evidence Screenshots (23 Dec 2026)</h2>
+    <div class="shot-grid">
+      <figure class="shot-card">
+        <img src="evidence/mobile-default-queued.jpg" alt="Mobile default Queued view showing banner with 1 answer needed but only AccuKnox visible" />
+        <figcaption><strong>Mobile · Default Queued view:</strong> Banner reports <code>(1)</code> answer needed, yet only <code>AccuKnox</code> appears (<code>0 Saved</code>, <code>1 • Queued</code>).</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="evidence/mobile-needs-answer.jpg" alt="Mobile needs your answer filter revealing HCLTech Campus-Trainee with staffing agency warning" />
+        <figcaption><strong>Mobile · <code>1 needs your answer</code> tapped:</strong> Reveals <code>HCLTech · Campus-Trainee</code> falsely flagged <code>⚠ Staffing agency</code> plus ambiguous <code>Later</code> / <code>Remove</code> controls.</figcaption>
+      </figure>
+      <figure class="shot-card wide">
+        <img src="evidence/desktop-applications.png" alt="Desktop applications view showing Blue Open site CTA, clipped heading, and missing HCLTech card" />
+        <figcaption><strong>Desktop · <code>tivrin.com/app/applications</code>:</strong> Shows Blue <code>Open site ↗</code> CTA (vs Yellow on mobile), clipped <code>My applications</code> header under sticky nav, missing <code>1 needs your answer</code> pill, and missing <code>HCLTech</code> card.</figcaption>
+      </figure>
+    </div>
+
+    <h2>3. What the Redesign Solves</h2>
     <ul>
-      <li><strong>Exact 25-step LIFO Undo Stack:</strong> Every Save, Skip, Hide, and Bulk action saves <code>{ jobId, from, to, prevOrigin }</code> so Undo always returns the job to its exact prior list.</li>
-      <li><strong>Live Cross-Tab Sync:</strong> Uses <code>localStorage</code> + <code>BroadcastChannel</code> so opening two tabs side by side syncs counts and actions instantly with a subtle <code>Syncing… → Synced · live</code> badge.</li>
-      <li><strong>4 Clear Views:</strong> <code>Saved</code>, <code>Skipped</code> (30-day recovery), <code>Hidden</code> (muted), and <code>History</code> (full audit log with one-click jump to where each role currently sits).</li>
-      <li><strong>Keyboard-first Triage + Bulk Actions:</strong> <code>J</code>/<code>K</code> move, <code>S</code> Save, <code>X</code> Skip, <code>H</code> Hide, <code>Z</code> Undo, plus multi-select checkboxes and Bulk Undo.</li>
-      <li><strong>Pure Product UI:</strong> Matches the official Tivrin dark aesthetic (<code>#FFD633</code> brand mark, wordmark, favicon) with zero audit text inside <code>index.html</code>.</li>
+      <li><strong>Zero invisible cards:</strong> Dedicated <code>Saved</code>, <code>Skipped</code>, <code>Hidden</code>, and <code>History</code> tabs with synced top pipeline counts on both mobile and desktop.</li>
+      <li><strong>Exact 25-step LIFO Undo Stack:</strong> Stores <code>{ jobId, from, to, prevOrigin }</code> so pressing <strong>Undo</strong> (<code>Z</code>, top button, or 6-second bottom toast) always returns a job to its exact prior list.</li>
+      <li><strong>Live Cross-Tab Sync:</strong> Uses <code>localStorage</code> + <code>BroadcastChannel</code> so two open tabs reflect skips, hides, and undos immediately.</li>
+      <li><strong>Clear Action Language:</strong> Replaces vague <code>Later</code> / <code>Remove</code> with explicit <code>Apply</code>, <code>Skip</code>, <code>Hide</code>, <code>Restore to Saved</code>, and <code>Unhide to Saved</code> actions plus keyboard triage (<code>J/K/S/X/H/Z</code>) and bulk moves.</li>
     </ul>
 
-    <h2>4. Recommended Engineering Checks</h2>
+    <h2>4. Recommended Fixes</h2>
     <ol>
-      <li>Add a single status enum with <code>prevStatus</code> and optimistic version/timestamp checks so stale refreshes cannot overwrite a newer Undo.</li>
-      <li>Make the Undo endpoint idempotent using the transition event ID to prevent double-toggles.</li>
-      <li>Broadcast status changes across tabs/sessions and refetch on mobile <code>visibilitychange</code>.</li>
-      <li>Add Playwright two-context E2E tests covering <code>Save on mobile → Skip on desktop → Undo → Reload mobile</code>.</li>
+      <li>Show <code>Needs your review</code> cards inline inside the queue and make the banner directly clickable on both mobile and desktop.</li>
+      <li>Whitelist verified direct employers (<code>HCLTech</code>, etc.) and enterprise ATS domains (<code>SuccessFactors</code>, <code>Workday</code>, <code>Zoho Recruit</code>) from the staffing-agency warning.</li>
+      <li>Adopt one unified status enum (<code>saved | skipped | hidden | queued | applied</code>), <code>prevStatus</code>, and server <code>version</code> timestamp to prevent stale cross-device overwrites.</li>
+      <li>Align mobile and desktop CTA styling/copy, add scroll margin above <code>My applications</code>, and redirect <code>/saved</code> &amp; <code>/hidden</code> into <code>/app/applications</code>.</li>
     </ol>
   </main>
   <footer>
