@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tivrin — Saved &amp; Skipped Jobs</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090e;
+      --bg-elev: #0d111a;
+      --surface: rgba(16, 21, 33, 0.8);
+      --surface-solid: #101521;
+      --surface-hover: rgba(22, 29, 46, 0.92);
+      --ink: #f3f5fa;
+      --muted: #98a2b8;
+      --subtle: #64708a;
+      --line: rgba(148, 163, 196, 0.14);
+      --line-strong: rgba(148, 163, 196, 0.28);
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --mint: #34d399;
+      --mint-bg: rgba(52, 211, 153, 0.11);
+      --mint-line: rgba(52, 211, 153, 0.26);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.10);
+      --amber-line: rgba(251, 191, 36, 0.28);
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.10);
+      --rose-line: rgba(251, 113, 133, 0.26);
+      --yellow: #ffd633;
+      --radius: 16px;
+      --radius-sm: 11px;
+      --max: 1160px;
+      --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; color-scheme: dark; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient aurora + subtle architectural grid */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .backdrop::before {
+      content: "";
+      position: absolute;
+      inset: -10% -10% auto -10%;
+      height: 62vh;
+      background:
+        radial-gradient(ellipse 48% 44% at 16% 6%, rgba(52, 211, 153, 0.14), transparent 70%),
+        radial-gradient(ellipse 48% 44% at 84% 10%, rgba(99, 102, 241, 0.16), transparent 68%),
+        radial-gradient(ellipse 36% 32% at 50% 0%, rgba(255, 214, 51, 0.06), transparent 70%);
+      animation: auraDrift 18s ease-in-out infinite alternate;
+    }
+    .backdrop::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 196, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 196, 0.04) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 14%, #000 32%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 14%, #000 32%, transparent 100%);
+    }
+    @keyframes auraDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-2%, 3%, 0) scale(1.06); }
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 9, 14, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      display: block;
+      flex-shrink: 0;
+    }
+    .brand-wordmark {
+      height: 20px;
+      width: auto;
+      display: block;
+      color: var(--ink);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: inherit;
+      font-weight: 500;
+      transition: color 0.18s ease;
+      position: relative;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--ink); }
+    .nav-links a.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -18px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--mint), var(--accent));
+      border-radius: 2px;
+    }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .sync-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--mint-line);
+      background: var(--mint-bg);
+      color: #a7f3d0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+    .sync-pill.syncing {
+      border-color: var(--amber-line);
+      background: var(--amber-bg);
+      color: #fde68a;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.5; }
+    }
+    .undo-top-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: rgba(16, 21, 33, 0.9);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: border-color 0.16s ease, transform 0.16s ease, opacity 0.2s ease;
+    }
+    .undo-top-btn:hover:not(:disabled) {
+      border-color: var(--yellow);
+      transform: translateY(-1px);
+    }
+    .undo-top-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+    .kbd {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    /* Main */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: var(--max);
+      width: 100%;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+      flex: 1;
+    }
+
+    /* Hero + Pipeline summary cards */
+    .hero-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 26px;
+      min-width: 0;
+    }
+    .hero-head > * { min-width: 0; }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--mint);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(36px, 4.6vw, 54px);
+      font-weight: 700;
+      line-height: 1.03;
+      letter-spacing: -0.035em;
+      margin-bottom: 12px;
+    }
+    .grad-text {
+      background: linear-gradient(110deg, #6ee7b7 0%, #93c5fd 52%, #ffd633 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 8s linear infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+    .hero-sub {
+      font-size: 15.5px;
+      color: var(--muted);
+      max-width: 540px;
+      line-height: 1.58;
+    }
+
+    /* Lifecycle Stat Strip */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      background: var(--surface-hover);
+    }
+    .stat-card.active { border-color: var(--accent); background: rgba(96, 165, 250, 0.08); }
+    .stat-card.active[data-tab="saved"] { border-color: var(--mint-line); background: var(--mint-bg); }
+    .stat-card.active[data-tab="skipped"] { border-color: var(--amber-line); background: var(--amber-bg); }
+    .stat-card.active[data-tab="hidden"] { border-color: var(--rose-line); background: var(--rose-bg); }
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--subtle);
+      margin-bottom: 4px;
+    }
+    .stat-num {
+      font-family: var(--display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.05;
+      transition: transform 0.2s ease;
+    }
+    .stat-num.bump { transform: scale(1.16); }
+    .stat-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Controls bar: Sliding Tabs + Search + Sort */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-rail-wrap {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-rail-wrap::-webkit-scrollbar { display: none; }
+    .tab-rail {
+      position: relative;
+      display: inline-flex;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(16, 21, 33, 0.85);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+    .tab-pill {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.2), rgba(96, 165, 250, 0.2));
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 0.18s ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: #fff; }
+    .tab-count {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    .hotkey-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .hotkey-bar span { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Toolbar: Search, Sort, Bulk actions */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      backdrop-filter: blur(16px);
+      margin-bottom: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+    }
+    .search-input {
+      flex: 1 1 240px;
+      font-family: var(--sans);
+      font-size: 14px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(7, 9, 14, 0.72);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-input::placeholder { color: var(--subtle); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.14);
+    }
+    .select-ctrl {
+      font-family: var(--sans);
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0d121d;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(96, 165, 250, 0.1);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      animation: slideDown 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bulk-bar.show { display: flex; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bulk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Job Cards List */
+    .list-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .job-row {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+      animation: rowIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .job-row::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(96, 165, 250, 0.08), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      pointer-events: none;
+    }
+    .job-row:hover::before { opacity: 1; }
+    .job-row:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .job-row.focused {
+      border-color: rgba(255, 214, 51, 0.55);
+      box-shadow: 0 0 0 1px rgba(255, 214, 51, 0.22), 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+    .job-row.exiting {
+      opacity: 0;
+      transform: translateX(28px) scale(0.98);
+      pointer-events: none;
+    }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .check-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+    .row-check {
+      width: 17px;
+      height: 17px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .co-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .job-body { min-width: 0; position: relative; z-index: 1; }
+    .job-title-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+    .job-title {
+      font-family: var(--display);
+      font-size: 17.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .status-chip {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .status-chip.saved { color: var(--mint); background: var(--mint-bg); border: 1px solid var(--mint-line); }
+    .status-chip.skipped { color: var(--amber); background: var(--amber-bg); border: 1px solid var(--amber-line); }
+    .status-chip.hidden { color: var(--rose); background: var(--rose-bg); border: 1px solid var(--rose-line); }
+
+    .job-meta {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .dot-sep { color: var(--subtle); }
+    .job-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pay-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mint);
+      background: var(--mint-bg);
+      border: 1px solid var(--mint-line);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .pay-tag.muted {
+      color: var(--subtle);
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--line);
+    }
+    .meta-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .origin-note {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--subtle);
+    }
+
+    /* Action buttons */
+    .job-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      position: relative;
+      z-index: 1;
+    }
+    .act-btn {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .act-btn:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+    .act-btn.primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.25);
+    }
+    .act-btn.primary:hover { box-shadow: 0 8px 24px rgba(99, 102, 241, 0.38); }
+    .act-btn.restore {
+      background: var(--mint-bg);
+      border-color: var(--mint-line);
+      color: #a7f3d0;
+    }
+    .act-btn.skip:hover {
+      border-color: var(--amber-line);
+      color: var(--amber);
+      background: var(--amber-bg);
+    }
+    .act-btn.hide:hover {
+      border-color: var(--rose-line);
+      color: var(--rose);
+      background: var(--rose-bg);
+    }
+
+    /* Activity History Timeline */
+    .history-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      backdrop-filter: blur(12px);
+    }
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+      animation: rowIn 0.28s ease both;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .hist-main { font-size: 13.5px; color: var(--muted); }
+    .hist-main strong { color: var(--ink); font-weight: 600; }
+    .hist-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--subtle);
+      margin-top: 2px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      padding: 52px 24px;
+      text-align: center;
+    }
+    .empty-state h3 {
+      font-family: var(--display);
+      font-size: 21px;
+      margin-bottom: 8px;
+    }
+    .empty-state p {
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 440px;
+      margin: 0 auto 18px;
+    }
+
+    /* Persistent Undo Toast Stack (bottom-center) */
+    .toast-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(18px);
+      z-index: 60;
+      min-width: 300px;
+      max-width: calc(100vw - 28px);
+      background: rgba(13, 18, 30, 0.96);
+      border: 1px solid var(--line-strong);
+      backdrop-filter: blur(18px);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .toast-dock.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+    .toast-msg { font-size: 13.5px; color: var(--ink); line-height: 1.35; }
+    .toast-msg small { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); margin-top: 2px; }
+    .toast-undo {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: none;
+      background: var(--yellow);
+      color: #111110;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease;
+    }
+    .toast-undo:hover { transform: scale(1.04); }
+    .toast-bar {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--yellow), var(--mint));
+      transform-origin: left;
+      transform: scaleX(1);
+    }
+
+    /* Footer */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--line);
+      background: rgba(7, 9, 14, 0.8);
+      padding: 24px 20px;
+    }
+    .foot-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+    .foot-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .foot-links a { text-decoration: none; color: var(--muted); font-weight: 500; }
+    .foot-links a:hover { color: var(--ink); }
+
+    @media (max-width: 920px) {
+      .hero-head { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    }
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .hotkey-bar { display: none; }
+      .job-row { grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+      .job-actions { justify-content: flex-start; }
+    }
+    @media (max-width: 600px) {
+      .nav { padding: 11px 14px; }
+      .sync-pill { display: none; }
+      main { padding: 24px 14px 90px; }
+      .stat-strip { gap: 8px; }
+      .stat-card { padding: 12px; }
+      .stat-num { font-size: 22px; }
+      .stat-hint { display: none; }
+      .toolbar { gap: 8px; }
+      .search-input { flex: 1 1 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header>
+    <div class="nav">
+      <a href="#top" class="brand" aria-label="Tivrin home">
+        <svg class="brand-icon" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="23" fill="#111110"/>
+          <g transform="translate(14 17) scale(0.7)">
+            <g transform="translate(16.22 0) skewX(-10)"><rect x="36" y="30" width="21" height="62" rx="5.5" fill="#FFFFFF"/></g>
+            <polygon points="15.66,16 94,16 84.34,39 6,39" fill="#FFD633" stroke="#FFD633" stroke-width="1.2" stroke-linejoin="round" transform="rotate(-7 50 27.5)"/>
+          </g>
+        </svg>
+        <svg class="brand-wordmark" viewBox="-2.00 0.00 233.08 86.54" aria-hidden="true">
+          <path d="M18.4 82.54V26.42H1.01V14H49.77V26.42H32.66V82.54Z M58.05 82.54V32.31H71.85V82.54Z M93.47 82.54 73.69 32.31H88.6L102.3 70.3H96.6L110.31 32.31H125.21L105.43 82.54Z M128.06 82.54V32.31H140.94V44.36L140.02 42.61Q141.68 36.26 145.5 34.01Q149.32 31.76 154.56 31.76H157.5V43.72H153.18Q148.12 43.72 144.99 46.8Q141.86 49.88 141.86 55.49V82.54Z M159.34 82.54V32.31H173.14V82.54Z M179.03 82.54V32.31H191.91V42.24L191.18 40.04Q192.92 35.53 196.83 33.37Q200.74 31.2 205.99 31.2Q211.69 31.2 215.97 33.6Q220.25 35.99 222.64 40.27Q225.03 44.54 225.03 50.25V82.54H211.23V53.19Q211.23 50.25 210.08 48.13Q208.93 46.02 206.86 44.82Q204.79 43.62 202.03 43.62Q199.36 43.62 197.25 44.82Q195.13 46.02 193.98 48.13Q192.83 50.25 192.83 53.19V82.54Z" fill="currentColor"/>
+          <polygon points="59.79,12.07 77.91,12.07 72.12,25.87 53.99,25.87" fill="#FFD633" stroke="#FFD633" stroke-width="1.2" stroke-linejoin="round" transform="rotate(-7 65.95 18.97)"/>
+          <polygon points="161.08,12.07 179.20,12.07 173.41,25.87 155.28,25.87" fill="#FFD633" stroke="#FFD633" stroke-width="1.2" stroke-linejoin="round" transform="rotate(-7 167.24 18.97)"/>
+        </svg>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="https://tivrin.com/jobs">Jobs</a>
+        <a href="https://tivrin.com/world">World</a>
+        <a href="#top" class="active">Saved</a>
+        <a href="https://tivrin.com/pro">Pro</a>
+      </nav>
+      <div class="nav-right">
+        <div class="sync-pill" id="syncPill" aria-live="polite">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="syncText">Synced · live</span>
+        </div>
+        <button type="button" class="undo-top-btn" id="undoTopBtn" disabled>
+          <span>↺ Undo</span>
+          <span class="kbd">Z</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-head">
+      <div>
+        <div class="eyebrow">
+          <span>Your job pipeline</span>
+        </div>
+        <h1>Saved, skipped &amp; <span class="grad-text">always reversible.</span></h1>
+        <p class="hero-sub">
+          Shortlist fast without losing track of a role. Every skip, hide, and restore syncs instantly and undoes back to the exact list it came from.
+        </p>
+      </div>
+      <div class="stat-strip" id="statStrip">
+        <button type="button" class="stat-card active" data-tab="saved">
+          <div class="stat-label">Saved</div>
+          <div class="stat-num" id="statSaved">0</div>
+          <div class="stat-hint">Ready to apply</div>
+        </button>
+        <button type="button" class="stat-card" data-tab="skipped">
+          <div class="stat-label">Skipped</div>
+          <div class="stat-num" id="statSkipped">0</div>
+          <div class="stat-hint">Kept 30 days</div>
+        </button>
+        <button type="button" class="stat-card" data-tab="hidden">
+          <div class="stat-label">Hidden</div>
+          <div class="stat-num" id="statHidden">0</div>
+          <div class="stat-hint">Muted roles</div>
+        </button>
+      </div>
+    </section>
+
+    <div class="controls-row">
+      <div class="tab-rail-wrap">
+        <div class="tab-rail" id="tabRail" role="tablist" aria-label="Job lists">
+          <div class="tab-pill" id="tabPill" aria-hidden="true"></div>
+          <button type="button" role="tab" class="tab-btn active" data-tab="saved">Saved <span class="tab-count" id="cntSaved">0</span></button>
+          <button type="button" role="tab" class="tab-btn" data-tab="skipped">Skipped <span class="tab-count" id="cntSkipped">0</span></button>
+          <button type="button" role="tab" class="tab-btn" data-tab="hidden">Hidden <span class="tab-count" id="cntHidden">0</span></button>
+          <button type="button" role="tab" class="tab-btn" data-tab="history">History <span class="tab-count" id="cntHistory">0</span></button>
+        </div>
+      </div>
+
+      <div class="hotkey-bar" aria-label="Keyboard shortcuts">
+        <span><span class="kbd">J</span><span class="kbd">K</span> Move</span>
+        <span><span class="kbd">S</span> Save</span>
+        <span><span class="kbd">X</span> Skip</span>
+        <span><span class="kbd">H</span> Hide</span>
+        <span><span class="kbd">Z</span> Undo</span>
+      </div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <input type="search" id="searchInput" class="search-input" placeholder="Search role, company, or city" />
+      <select id="sortSelect" class="select-ctrl" aria-label="Sort jobs">
+        <option value="recent">Most recent</option>
+        <option value="company">Company A–Z</option>
+        <option value="pay">Salary listed first</option>
+      </select>
+      <button type="button" class="act-btn" id="selectAllBtn">Select all</button>
+      <button type="button" class="act-btn" id="resetDemoBtn" title="Restore initial sample list">Reset list</button>
+    </div>
+
+    <div class="bulk-bar" id="bulkBar">
+      <span id="bulkLabel">0 selected</span>
+      <div class="bulk-actions" id="bulkActions"></div>
+    </div>
+
+    <section id="listArea" aria-live="polite"></section>
+  </main>
+
+  <div class="toast-dock" id="toastDock" role="status" aria-live="polite">
+    <div class="toast-msg" id="toastMsg"></div>
+    <button type="button" class="toast-undo" id="toastUndoBtn">Undo</button>
+    <div class="toast-bar" id="toastBar"></div>
+  </div>
+
+  <footer>
+    <div class="foot-inner">
+      <span style="display:inline-flex;align-items:center;gap:8px;">
+        <svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true" style="border-radius:5px;border:1px solid rgba(255,255,255,0.12);flex-shrink:0;">
+          <rect width="100" height="100" rx="23" fill="#111110"/>
+          <g transform="translate(14 17) scale(0.7)">
+            <g transform="translate(16.22 0) skewX(-10)"><rect x="36" y="30" width="21" height="62" rx="5.5" fill="#FFFFFF"/></g>
+            <polygon points="15.66,16 94,16 84.34,39 6,39" fill="#FFD633" stroke="#FFD633" stroke-width="1.2" stroke-linejoin="round" transform="rotate(-7 50 27.5)"/>
+          </g>
+        </svg>
+        <span>© 2026 Tivrin</span>
+      </span>
+      <div class="foot-links">
+        <a href="https://tivrin.com/jobs">Jobs</a>
+        <a href="https://tivrin.com/world">World</a>
+        <a href="https://tivrin.com/extension">Extension</a>
+        <a href="https://tivrin.com/pro">Pro</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const STORE_KEY = "tivrin_saved_state_v1";
+    const CHANNEL_NAME = "tivrin_saved_sync";
+
+    const SEED_JOBS = [
+      { id: "rzp-swe", title: "Software Engineer Intern", company: "Razorpay", source: "Greenhouse", location: "Bengaluru · Remote", pay: "₹45k–₹60k / mo", hasPay: true, category: "Engineering", status: "saved", origin: "Saved from /jobs", updatedAt: Date.now() - 4 * 60000 },
+      { id: "cred-pa", title: "Product Analyst", company: "CRED", source: "Direct", location: "Bengaluru · On-site", pay: "₹14–20 LPA", hasPay: true, category: "Product", status: "saved", origin: "Saved on mobile", updatedAt: Date.now() - 18 * 60000 },
+      { id: "atl-ai", title: "Data & AI Associate", company: "Atlassian India", source: "Lever", location: "Remote, India", pay: "Salary not listed", hasPay: false, category: "Data & AI", status: "saved", origin: "Saved from /world", updatedAt: Date.now() - 52 * 60000 },
+      { id: "str-ng", title: "Software Engineer, New Grad", company: "Stripe", source: "Greenhouse", location: "Seattle, US · Remote", pay: "$135k–$155k / yr", hasPay: true, category: "Engineering", status: "saved", origin: "Saved from /world", updatedAt: Date.now() - 2 * 3600000 },
+      { id: "zep-ops", title: "Operations Associate", company: "Zepto", source: "Darwinbox", location: "Mumbai · On-site", pay: "₹8–12 LPA", hasPay: true, category: "Operations", status: "skipped", origin: "Skipped on desktop", updatedAt: Date.now() - 3 * 3600000 },
+      { id: "mon-fs", title: "Full-Stack Engineer", company: "Monzo", source: "Greenhouse", location: "London, UK · Remote", pay: "£58k–£72k / yr", hasPay: true, category: "Engineering", status: "skipped", origin: "Swiped left on mobile", updatedAt: Date.now() - 5 * 3600000 },
+      { id: "tab-pm", title: "Product Manager, Fintech", company: "Tabby", source: "Ashby", location: "Dubai, UAE · Remote", pay: "AED 22k–28k / mo", hasPay: true, category: "Product", status: "skipped", origin: "Skipped on desktop", updatedAt: Date.now() - 9 * 3600000 },
+      { id: "noon-fa", title: "Financial Analyst", company: "Noon", source: "Direct", location: "Dubai, UAE · On-site", pay: "Salary not listed", hasPay: false, category: "Finance", status: "hidden", origin: "Hidden · on-site only", updatedAt: Date.now() - 24 * 3600000 }
+    ];
+
+    const DEVICE_LABEL = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "Mobile" : "Desktop";
+    const STATUS_NAME = { saved: "Saved", skipped: "Skipped", hidden: "Hidden" };
+
+    function defaultState() {
+      return {
+        jobs: SEED_JOBS.map(j => ({ ...j })),
+        history: [
+          { id: "h0", jobId: "cred-pa", title: "Product Analyst", company: "CRED", from: "feed", to: "saved", device: "Mobile", ts: Date.now() - 18 * 60000 },
+          { id: "h1", jobId: "zep-ops", title: "Operations Associate", company: "Zepto", from: "saved", to: "skipped", device: "Desktop", ts: Date.now() - 3 * 3600000 }
+        ],
+        undoStack: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.jobs)) return parsed;
+      } catch (_) {}
+      return defaultState();
+    }
+
+    let db = loadState();
+    let activeTab = "saved";
+    let query = "";
+    let sortBy = "recent";
+    let selected = new Set();
+    let focusedIndex = 0;
+    let keyboardMode = false;
+    let toastTimer = null;
+    let toastFrame = null;
+
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    function persist(broadcast = true) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (_) {}
+      flashSync();
+      if (broadcast && bc) {
+        try { bc.postMessage({ type: "sync", ts: Date.now(), device: DEVICE_LABEL }); } catch (_) {}
+      }
+    }
+
+    function flashSync(label = "Synced · live") {
+      const pill = document.getElementById("syncPill");
+      const txt = document.getElementById("syncText");
+      pill.classList.add("syncing");
+      txt.textContent = "Syncing…";
+      setTimeout(() => {
+        pill.classList.remove("syncing");
+        txt.textContent = label;
+      }, 280);
+    }
+
+    if (bc) {
+      bc.onmessage = (e) => {
+        if (e.data && e.data.type === "sync") {
+          db = loadState();
+          flashSync(`Synced from ${e.data.device || "other tab"}`);
+          render();
+        }
+      };
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORE_KEY) {
+        db = loadState();
+        flashSync("Synced across tabs");
+        render();
+      }
+    });
+
+    function relTime(ts) {
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 10) return "just now";
+      if (diff < 60) return `${diff}s ago`;
+      const m = Math.floor(diff / 60);
+      if (m < 60) return `${m}m ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h}h ago`;
+      return `${Math.floor(h / 24)}d ago`;
+    }
+
+    function showToast(html, canUndo = true) {
+      clearTimeout(toastTimer);
+      cancelAnimationFrame(toastFrame);
+      const dock = document.getElementById("toastDock");
+      const msg = document.getElementById("toastMsg");
+      const btn = document.getElementById("toastUndoBtn");
+      const bar = document.getElementById("toastBar");
+      msg.innerHTML = html;
+      btn.style.display = canUndo && db.undoStack.length ? "inline-flex" : "none";
+      dock.classList.add("show");
+
+      const dur = 6000;
+      const start = performance.now();
+      function tick(now) {
+        const p = Math.max(0, 1 - (now - start) / dur);
+        bar.style.transform = `scaleX(${p})`;
+        if (p > 0) toastFrame = requestAnimationFrame(tick);
+      }
+      toastFrame = requestAnimationFrame(tick);
+      toastTimer = setTimeout(() => dock.classList.remove("show"), dur);
+    }
+
+    function bumpStat(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+      setTimeout(() => el.classList.remove("bump"), 220);
+    }
+
+    function transitionJobs(ids, toStatus, isBulk = false) {
+      const changes = [];
+      const now = Date.now();
+      ids.forEach(id => {
+        const j = db.jobs.find(x => x.id === id);
+        if (!j || j.status === toStatus) return;
+        changes.push({ jobId: j.id, from: j.status, to: toStatus, prevOrigin: j.origin });
+        j.status = toStatus;
+        j.origin = `${STATUS_NAME[toStatus]} on ${DEVICE_LABEL}`;
+        j.updatedAt = now;
+        db.history.unshift({
+          id: `h-${now}-${j.id}`,
+          jobId: j.id,
+          title: j.title,
+          company: j.company,
+          from: changes[changes.length - 1].from,
+          to: toStatus,
+          device: DEVICE_LABEL,
+          ts: now
+        });
+      });
+      if (!changes.length) return;
+
+      db.history = db.history.slice(0, 60);
+      db.undoStack.push({ changes, ts: now });
+      if (db.undoStack.length > 25) db.undoStack.shift();
+
+      selected.clear();
+      persist();
+      bumpStat(toStatus === "saved" ? "statSaved" : toStatus === "skipped" ? "statSkipped" : "statHidden");
+
+      if (isBulk || changes.length > 1) {
+        showToast(`Moved <strong>${changes.length} roles</strong> to ${STATUS_NAME[toStatus]}<small>Undo restores each job to its exact prior list</small>`, true);
+      } else {
+        const c = changes[0];
+        const j = db.jobs.find(x => x.id === c.jobId);
+        showToast(`Moved <strong>${j.company}</strong> to ${STATUS_NAME[toStatus]}<small>Previously in ${STATUS_NAME[c.from]} · press Z to undo</small>`, true);
+      }
+      render();
+    }
+
+    function undoLast() {
+      const entry = db.undoStack.pop();
+      if (!entry) return;
+      const now = Date.now();
+      entry.changes.forEach(c => {
+        const j = db.jobs.find(x => x.id === c.jobId);
+        if (!j) return;
+        j.status = c.from;
+        j.origin = c.prevOrigin || `Restored on ${DEVICE_LABEL}`;
+        j.updatedAt = now;
+        db.history.unshift({
+          id: `u-${now}-${j.id}`,
+          jobId: j.id,
+          title: j.title,
+          company: j.company,
+          from: c.to,
+          to: c.from,
+          undone: true,
+          device: DEVICE_LABEL,
+          ts: now
+        });
+      });
+      db.history = db.history.slice(0, 60);
+      persist();
+      const first = entry.changes[0];
+      const job = db.jobs.find(x => x.id === first.jobId);
+      const targetName = STATUS_NAME[first.from];
+      showToast(
+        entry.changes.length > 1
+          ? `Restored <strong>${entry.changes.length} roles</strong> back to their exact previous lists`
+          : `Restored <strong>${job.company}</strong> back to <strong>${targetName}</strong><small>Synced across open tabs · zero lost state</small>`,
+        false
+      );
+      activeTab = first.from;
+      render();
+    }
+
+    function visibleJobs() {
+      const q = query.trim().toLowerCase();
+      let list = db.jobs.filter(j => j.status === activeTab);
+      if (q) {
+        list = list.filter(j => `${j.title} ${j.company} ${j.location} ${j.category}`.toLowerCase().includes(q));
+      }
+      if (sortBy === "company") list.sort((a, b) => a.company.localeCompare(b.company));
+      else if (sortBy === "pay") list.sort((a, b) => (b.hasPay - a.hasPay) || (b.updatedAt - a.updatedAt));
+      else list.sort((a, b) => b.updatedAt - a.updatedAt);
+      return list;
+    }
+
+    function moveTabPill() {
+      const pill = document.getElementById("tabPill");
+      const active = document.querySelector(".tab-btn.active");
+      if (!active || !pill) return;
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.transform = `translateX(${active.offsetLeft - 5}px)`;
+    }
+
+    function attachSpotlights() {
+      document.querySelectorAll(".job-row").forEach(row => {
+        row.addEventListener("pointermove", (e) => {
+          const r = row.getBoundingClientRect();
+          row.style.setProperty("--mx", `${e.clientX - r.left}px`);
+          row.style.setProperty("--my", `${e.clientY - r.top}px`);
+        });
+      });
+    }
+
+    function animateActionAndTransition(id, toStatus, rowEl) {
+      if (rowEl) {
+        rowEl.classList.add("exiting");
+        setTimeout(() => transitionJobs([id], toStatus), 170);
+      } else {
+        transitionJobs([id], toStatus);
+      }
+    }
+
+    function renderCounts() {
+      const cSaved = db.jobs.filter(j => j.status === "saved").length;
+      const cSkipped = db.jobs.filter(j => j.status === "skipped").length;
+      const cHidden = db.jobs.filter(j => j.status === "hidden").length;
+      document.getElementById("statSaved").textContent = cSaved;
+      document.getElementById("statSkipped").textContent = cSkipped;
+      document.getElementById("statHidden").textContent = cHidden;
+      document.getElementById("cntSaved").textContent = cSaved;
+      document.getElementById("cntSkipped").textContent = cSkipped;
+      document.getElementById("cntHidden").textContent = cHidden;
+      document.getElementById("cntHistory").textContent = db.history.length;
+      document.getElementById("undoTopBtn").disabled = db.undoStack.length === 0;
+
+      document.querySelectorAll(".stat-card").forEach(el => {
+        el.classList.toggle("active", el.dataset.tab === activeTab);
+      });
+      document.querySelectorAll(".tab-btn").forEach(el => {
+        const on = el.dataset.tab === activeTab;
+        el.classList.toggle("active", on);
+        el.setAttribute("aria-selected", String(on));
+      });
+      requestAnimationFrame(moveTabPill);
+    }
+
+    function renderBulkBar(items) {
+      const bar = document.getElementById("bulkBar");
+      const label = document.getElementById("bulkLabel");
+      const actions = document.getElementById("bulkActions");
+      const validSel = [...selected].filter(id => items.some(j => j.id === id));
+      selected = new Set(validSel);
+
+      if (!selected.size || activeTab === "history") {
+        bar.classList.remove("show");
+        return;
+      }
+      bar.classList.add("show");
+      label.textContent = `${selected.size} selected`;
+      const btns = [];
+      if (activeTab !== "saved") btns.push(`<button type="button" class="act-btn restore" data-bulk="saved">Move to Saved</button>`);
+      if (activeTab !== "skipped") btns.push(`<button type="button" class="act-btn skip" data-bulk="skipped">Skip selected</button>`);
+      if (activeTab !== "hidden") btns.push(`<button type="button" class="act-btn hide" data-bulk="hidden">Hide selected</button>`);
+      btns.push(`<button type="button" class="act-btn" id="clearSelBtn">Cancel</button>`);
+      actions.innerHTML = btns.join("");
+      actions.querySelectorAll("[data-bulk]").forEach(b => {
+        b.addEventListener("click", () => transitionJobs([...selected], b.dataset.bulk, true));
+      });
+      document.getElementById("clearSelBtn").addEventListener("click", () => { selected.clear(); render(); });
+    }
+
+    function render() {
+      renderCounts();
+      const area = document.getElementById("listArea");
+      const toolbar = document.getElementById("toolbar");
+      toolbar.style.display = activeTab === "history" ? "none" : "flex";
+
+      if (activeTab === "history") {
+        renderBulkBar([]);
+        if (!db.history.length) {
+          area.innerHTML = `<div class="empty-state"><h3>No activity yet</h3><p>Save, skip, hide, or undo any job and its exact trail appears here.</p></div>`;
+          return;
+        }
+        area.innerHTML = `
+          <div class="history-card">
+            ${db.history.map((h, i) => `
+              <div class="history-row" style="animation-delay:${Math.min(i * 25, 220)}ms">
+                <div>
+                  <div class="hist-main">
+                    <strong>${h.company}</strong> — ${h.title}
+                    ${h.undone ? ` <span class="status-chip saved">Undone</span>` : ""}
+                  </div>
+                  <div class="hist-sub">${(STATUS_NAME[h.from] || "Feed")} → ${STATUS_NAME[h.to]} · ${h.device} · ${relTime(h.ts)}</div>
+                </div>
+                <button type="button" class="act-btn" data-jump="${h.jobId}">Open in ${STATUS_NAME[db.jobs.find(j => j.id === h.jobId)?.status || "saved"]}</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        area.querySelectorAll("[data-jump]").forEach(b => {
+          b.addEventListener("click", () => {
+            const j = db.jobs.find(x => x.id === b.dataset.jump);
+            if (j) { activeTab = j.status; render(); }
+          });
+        });
+        return;
+      }
+
+      const items = visibleJobs();
+      renderBulkBar(items);
+      if (focusedIndex >= items.length) focusedIndex = Math.max(0, items.length - 1);
+
+      if (!items.length) {
+        const copy = {
+          saved: { h: "No saved roles here", p: "Bookmark roles on Jobs or restore one from Skipped or Hidden anytime.", cta: "View Skipped", to: "skipped" },
+          skipped: { h: "Your skipped list is empty", p: "Passed jobs wait here for 30 days so you can always change your mind.", cta: "Back to Saved", to: "saved" },
+          hidden: { h: "Nothing hidden", p: "Roles you mute stay tucked away here until you unhide them.", cta: "Back to Saved", to: "saved" }
+        }[activeTab];
+        area.innerHTML = `
+          <div class="empty-state">
+            <h3>${query ? "No matches for \"" + query + "\"" : copy.h}</h3>
+            <p>${query ? "Try clearing your search or checking another list." : copy.p}</p>
+            <button type="button" class="act-btn primary" id="emptyCta">${query ? "Clear search" : copy.cta}</button>
+          </div>
+        `;
+        document.getElementById("emptyCta").addEventListener("click", () => {
+          if (query) { query = ""; document.getElementById("searchInput").value = ""; }
+          else activeTab = copy.to;
+          render();
+        });
+        return;
+      }
+
+      area.innerHTML = `<div class="list-grid">${items.map((j, idx) => `
+        <article class="job-row ${keyboardMode && idx === focusedIndex ? "focused" : ""}" data-id="${j.id}" style="animation-delay:${Math.min(idx * 35, 220)}ms">
+          <div class="check-wrap">
+            <input type="checkbox" class="row-check" data-chk="${j.id}" ${selected.has(j.id) ? "checked" : ""} aria-label="Select ${j.title} at ${j.company}" />
+            <span class="co-badge">${j.company.charAt(0)}</span>
+          </div>
+          <div class="job-body">
+            <div class="job-title-line">
+              <h3 class="job-title">${j.title}</h3>
+              <span class="status-chip ${j.status}">${STATUS_NAME[j.status]}</span>
+            </div>
+            <div class="job-meta">
+              <strong style="color:var(--ink);font-weight:600;">${j.company}</strong>
+              <span class="dot-sep">·</span>
+              <span>${j.location}</span>
+              <span class="dot-sep">·</span>
+              <span>${j.source}</span>
+            </div>
+            <div class="job-tags">
+              <span class="pay-tag ${j.hasPay ? "" : "muted"}">${j.pay}</span>
+              <span class="meta-tag">${j.category}</span>
+              <span class="origin-note">${j.origin} · ${relTime(j.updatedAt)}</span>
+            </div>
+          </div>
+          <div class="job-actions">
+            ${j.status === "saved" ? `
+              <button type="button" class="act-btn primary" data-apply="${j.id}">Apply</button>
+              <button type="button" class="act-btn skip" data-move="skipped" data-jid="${j.id}">Skip</button>
+              <button type="button" class="act-btn hide" data-move="hidden" data-jid="${j.id}">Hide</button>
+            ` : j.status === "skipped" ? `
+              <button type="button" class="act-btn restore" data-move="saved" data-jid="${j.id}">Restore to Saved</button>
+              <button type="button" class="act-btn hide" data-move="hidden" data-jid="${j.id}">Hide</button>
+            ` : `
+              <button type="button" class="act-btn restore" data-move="saved" data-jid="${j.id}">Unhide to Saved</button>
+              <button type="button" class="act-btn skip" data-move="skipped" data-jid="${j.id}">Move to Skipped</button>
+            `}
+          </div>
+        </article>
+      `).join("")}</div>`;
+
+      attachSpotlights();
+
+      area.querySelectorAll("[data-chk]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) selected.add(cb.dataset.chk);
+          else selected.delete(cb.dataset.chk);
+          renderBulkBar(items);
+        });
+      });
+      area.querySelectorAll("[data-move]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const row = btn.closest(".job-row");
+          animateActionAndTransition(btn.dataset.jid, btn.dataset.move, row);
+        });
+      });
+      area.querySelectorAll("[data-apply]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const j = db.jobs.find(x => x.id === btn.dataset.apply);
+          showToast(`Opening <strong>${j.company}</strong> application on ${j.source}<small>Role remains safely in Saved until submitted</small>`, false);
+        });
+      });
+    }
+
+    // Event wiring
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        selected.clear();
+        focusedIndex = 0;
+        render();
+      });
+    });
+    document.getElementById("searchInput").addEventListener("input", (e) => { query = e.target.value; render(); });
+    document.getElementById("sortSelect").addEventListener("change", (e) => { sortBy = e.target.value; render(); });
+    document.getElementById("undoTopBtn").addEventListener("click", undoLast);
+    document.getElementById("toastUndoBtn").addEventListener("click", undoLast);
+    document.getElementById("selectAllBtn").addEventListener("click", () => {
+      const items = visibleJobs();
+      if (selected.size === items.length) selected.clear();
+      else items.forEach(j => selected.add(j.id));
+      render();
+    });
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      db = defaultState();
+      selected.clear();
+      activeTab = "saved";
+      query = "";
+      document.getElementById("searchInput").value = "";
+      persist();
+      showToast("Reset pipeline to initial sample roles", false);
+      render();
+    });
+
+    // Keyboard-first triage
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undoLast(); return; }
+      if (activeTab === "history") return;
+      const items = visibleJobs();
+      if (!items.length) return;
+      if (k === "j" || k === "arrowdown") { e.preventDefault(); keyboardMode = true; focusedIndex = (focusedIndex + 1) % items.length; render(); }
+      else if (k === "k" || k === "arrowup") { e.preventDefault(); keyboardMode = true; focusedIndex = (focusedIndex - 1 + items.length) % items.length; render(); }
+      else if (k === "s") { e.preventDefault(); keyboardMode = true; transitionJobs([items[focusedIndex].id], "saved"); }
+      else if (k === "x") { e.preventDefault(); keyboardMode = true; transitionJobs([items[focusedIndex].id], "skipped"); }
+      else if (k === "h") { e.preventDefault(); keyboardMode = true; transitionJobs([items[focusedIndex].id], "hidden"); }
+    });
+
+    window.addEventListener("resize", () => requestAnimationFrame(moveTabPill));
+    render();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(moveTabPill));
+    }
+  </script>
+</body>
+</html>
