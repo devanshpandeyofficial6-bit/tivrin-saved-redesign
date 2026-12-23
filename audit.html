@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tivrin Saved &amp; Skipped Jobs — UX Audit</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #faf9f6;
+      color: #14171f;
+      line-height: 1.62;
+    }
+    header {
+      border-bottom: 1px solid #e4e2db;
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+    }
+    .nav {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+    }
+    .nav a { color: #14171f; text-decoration: none; font-weight: 600; }
+    .btn { background: #1d4ed8; color: #fff !important; padding: 7px 14px; border-radius: 8px; }
+    main { max-width: 840px; margin: 0 auto; padding: 40px 20px 72px; }
+    .kicker { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #1d4ed8; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; }
+    h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(30px, 4vw, 42px); line-height: 1.1; margin-bottom: 8px; letter-spacing: -0.025em; }
+    .meta { color: #64708a; font-size: 13.5px; padding-bottom: 22px; border-bottom: 1px solid #e4e2db; margin-bottom: 28px; }
+    h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 24px; margin: 32px 0 12px; letter-spacing: -0.015em; }
+    p, li { font-size: 14.5px; color: #374151; }
+    ul, ol { padding-left: 20px; margin: 8px 0 14px; }
+    li { margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; background: #fff; border: 1px solid #e4e2db; border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #eceae3; vertical-align: top; }
+    th { background: #0f172a; color: #fff; font-size: 12px; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .sev-p0 { color: #b91c1c; font-weight: 700; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+    .sev-p1 { color: #92400e; font-weight: 700; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+    .callout { background: #eff6ff; border-left: 4px solid #1d4ed8; padding: 14px 16px; border-radius: 8px; margin: 18px 0; font-size: 14px; color: #1e3a5f; }
+    code { font-family: "JetBrains Mono", monospace; font-size: 12px; background: #efeee9; padding: 1px 5px; border-radius: 4px; color: #111827; }
+    .table-scroll { overflow-x: auto; }
+    footer { text-align: center; font-size: 12.5px; color: #6b7280; padding: 24px 20px 44px; border-top: 1px solid #e4e2db; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="index.html">← Back to Live Redesign</a>
+      <a href="index.html" class="btn">Open Saved &amp; Skipped Preview</a>
+    </div>
+  </header>
+  <main>
+    <div class="kicker">Product, UX &amp; AI Redesign · Day 2 Audit</div>
+    <h1>Tivrin Saved, Skipped &amp; Undo Lifecycle</h1>
+    <div class="meta">Prepared by Devansh Pandey · 23 Dec 2026 · Routes: <code>/app/saved</code> &amp; <code>/app/hidden</code></div>
+
+    <h2>Top 3 Issues Ranked by Severity (Fix First)</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Rank</th><th>Severity</th><th>Issue</th><th>Recommended Fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>1</strong></td>
+            <td><span class="sev-p0">P0 · State</span></td>
+            <td>No guaranteed single <code>from → to</code> transition model across Save, Skip, Hide, and Undo — skipping a role saved on another device risks silently losing its prior list on Undo.</td>
+            <td>Use one status enum (<code>feed | saved | skipped | hidden</code>) with immutable <code>prevStatus</code>, server version timestamp, and idempotent undo endpoint.</td>
+          </tr>
+          <tr>
+            <td><strong>2</strong></td>
+            <td><span class="sev-p1">P1 · Routing</span></td>
+            <td>Clean URLs <code>/saved</code> and <code>/hidden</code> return <strong>HTTP 404</strong> instead of redirecting to <code>/app/saved</code> and <code>/app/hidden</code>, and <code>/jobs</code> swipe hints omit where skipped jobs go.</td>
+            <td>Add redirects preserving login return path, and link directly to Skipped (30 days) and Hidden from the swipe toolbar and undo toast.</td>
+          </tr>
+          <tr>
+            <td><strong>3</strong></td>
+            <td><span class="sev-p1">P1 · Copy</span></td>
+            <td>Public <code>/jobs</code> mixes <em>"Saved"</em> (bookmarked roles) with <em>"Saved Answers"</em> (autofill responses) and does not clarify temporary Skip vs permanent Hide.</td>
+            <td>Separate labels cleanly (<code>Saved Jobs</code> vs <code>Autofill Answers</code>) and add recovery hints (<code>Kept 30 days</code> vs <code>Muted roles</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>Testing scope:</strong> Public route checks and <code>/jobs</code> copy findings were verified directly on 23 Dec 2026. Because <code>/app/saved</code> and <code>/app/hidden</code> sit behind login and Cloudflare challenge protection (HTTP 403 for non-browser clients), the signed-in cross-device matrix below is left ready for your own phone + laptop observations and screenshots.
+    </div>
+
+    <h2>1. Directly Verified Findings</h2>
+    <ul>
+      <li><strong>Short URLs 404:</strong> <code>/saved</code> and <code>/hidden</code> both returned <code>HTTP 404</code> rather than redirecting to <code>/app/saved</code> and <code>/app/hidden</code>.</li>
+      <li><strong>Auth protection confirmed:</strong> <code>robots.txt</code> disallows <code>/app/</code> cleanly, and automated requests to <code>/app/saved</code>, <code>/app/hidden</code>, and <code>/app/applications</code> hit Cloudflare challenge (<code>HTTP 403</code>).</li>
+      <li><strong>Swipe hints on <code>/jobs</code>:</strong> Live copy reads <code>Swipe right to apply. Swipe left to skip.</code> and <code>← Skip · → Apply · Z Undo</code>, with <code>Save</code> on job cards, but no visible path to review skipped or hidden roles.</li>
+      <li><strong>Naming overlap:</strong> <code>"Saved"</code> (bookmarked job) and <code>"Saved Answers"</code> (autofill profile responses) appear inside the same flow.</li>
+    </ul>
+
+    <h2>2. Cross-Device Sync Test Matrix (Phone + Laptop)</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Test Case</th><th>Steps</th><th>Expected</th><th>Observed / Timing</th></tr></thead>
+        <tbody>
+          <tr><td>Save → Skip → Undo</td><td>Save on phone → Skip on laptop → press Undo (<code>Z</code>) → refresh phone</td><td>Returns to Saved on both devices</td><td>Add note + screenshot</td></tr>
+          <tr><td>Undo Skip + Refresh</td><td>Skip on desktop → Undo → hard-refresh mobile</td><td>Stays restored; never snaps back</td><td>Add note + screenshot</td></tr>
+          <tr><td>Skip vs Hide</td><td>Skip one job and Hide another → check <code>/app/hidden</code></td><td>Clear separation + recovery CTA</td><td>Add note + screenshot</td></tr>
+          <tr><td>Multi-step Undo</td><td>Skip 3 jobs quickly → press <code>Z</code> three times</td><td>Restores all 3 in LIFO order</td><td>Add note + screenshot</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>3. What the Redesign Fixes</h2>
+    <ul>
+      <li><strong>Exact 25-step LIFO Undo Stack:</strong> Every Save, Skip, Hide, and Bulk action saves <code>{ jobId, from, to, prevOrigin }</code> so Undo always returns the job to its exact prior list.</li>
+      <li><strong>Live Cross-Tab Sync:</strong> Uses <code>localStorage</code> + <code>BroadcastChannel</code> so opening two tabs side by side syncs counts and actions instantly with a subtle <code>Syncing… → Synced · live</code> badge.</li>
+      <li><strong>4 Clear Views:</strong> <code>Saved</code>, <code>Skipped</code> (30-day recovery), <code>Hidden</code> (muted), and <code>History</code> (full audit log with one-click jump to where each role currently sits).</li>
+      <li><strong>Keyboard-first Triage + Bulk Actions:</strong> <code>J</code>/<code>K</code> move, <code>S</code> Save, <code>X</code> Skip, <code>H</code> Hide, <code>Z</code> Undo, plus multi-select checkboxes and Bulk Undo.</li>
+      <li><strong>Pure Product UI:</strong> Matches the official Tivrin dark aesthetic (<code>#FFD633</code> brand mark, wordmark, favicon) with zero audit text inside <code>index.html</code>.</li>
+    </ul>
+
+    <h2>4. Recommended Engineering Checks</h2>
+    <ol>
+      <li>Add a single status enum with <code>prevStatus</code> and optimistic version/timestamp checks so stale refreshes cannot overwrite a newer Undo.</li>
+      <li>Make the Undo endpoint idempotent using the transition event ID to prevent double-toggles.</li>
+      <li>Broadcast status changes across tabs/sessions and refetch on mobile <code>visibilitychange</code>.</li>
+      <li>Add Playwright two-context E2E tests covering <code>Save on mobile → Skip on desktop → Undo → Reload mobile</code>.</li>
+    </ol>
+  </main>
+  <footer>
+    Submitted by Devansh Pandey · B.Tech CSE (AI), MPEC Kanpur · devanshpandeyofficial6@gmail.com
+  </footer>
+</body>
+</html>
